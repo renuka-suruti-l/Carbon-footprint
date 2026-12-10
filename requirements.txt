@@ -1,0 +1,10 @@
+codecarbon>=3.0.0
+psutil>=6.0.0
+customtkinter>=5.2.2
+scikit-learn>=1.5.0
+numpy>=1.26.0
+pandas>=2.2.0
+matplotlib>=3.9.0
+fpdf2>=2.8.0
+pillow>=10.0.0
+pyinstaller>=6.10.0
