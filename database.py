@@ -195,6 +195,71 @@ class CarbonDatabase:
             ).fetchall()
             return [dict(r) for r in rows]
 
+    def get_recent_samples(self, limit: int = 60) -> List[Dict[str, Any]]:
+        """Return the most recent real telemetry samples in chronological order."""
+        with self._connect() as conn:
+            rows = conn.execute(
+                """
+                SELECT ts, iso_time, cpu_percent, ram_percent, cpu_watts, wall_watts,
+                       co2_delta_grams, is_spike, ai_status
+                FROM telemetry_samples
+                ORDER BY ts DESC
+                LIMIT ?
+                """,
+                (limit,),
+            ).fetchall()
+            return [dict(r) for r in reversed(rows)]
+
+    def clear_history(self) -> None:
+        """Delete all recorded telemetry samples and app totals."""
+        with self._connect() as conn:
+            conn.execute("DELETE FROM telemetry_samples")
+            conn.execute("DELETE FROM app_energy_totals")
+            conn.commit()
+
+    def export_powerbi_bundle(self, output_dir: Path) -> tuple[Path, Path]:
+        """Export Power BI-ready telemetry and per-app CSV datasets."""
+        output_dir = Path(output_dir)
+        output_dir.mkdir(parents=True, exist_ok=True)
+        telemetry_path = output_dir / "powerbi_telemetry.csv"
+        apps_path = output_dir / "powerbi_apps.csv"
+
+        with self._connect() as conn:
+            df_tel = pd.read_sql_query(
+                """
+                SELECT
+                    iso_time AS Timestamp,
+                    substr(iso_time, 1, 10) AS Date,
+                    substr(iso_time, 12, 2) || ':00' AS HourBucket,
+                    cpu_percent AS CPU_Percent,
+                    ram_percent AS RAM_Percent,
+                    cpu_watts AS CPU_Watts,
+                    wall_watts AS Wall_Watts,
+                    co2_delta_grams AS CO2_Grams,
+                    is_spike AS AI_Spike_Flag,
+                    ai_status AS AI_Status
+                FROM telemetry_samples
+                ORDER BY ts ASC
+                """,
+                conn,
+            )
+            df_apps = pd.read_sql_query(
+                """
+                SELECT
+                    app_name AS Application,
+                    last_watts AS Current_Watts,
+                    total_wh AS Total_Energy_Wh,
+                    total_co2_grams AS Total_CO2_Grams,
+                    last_seen AS Last_Seen
+                FROM app_energy_totals
+                ORDER BY total_wh DESC
+                """,
+                conn,
+            )
+        df_tel.to_csv(telemetry_path, index=False, encoding="utf-8")
+        df_apps.to_csv(apps_path, index=False, encoding="utf-8")
+        return telemetry_path, apps_path
+
     def export_csv(self, output_path: Path) -> Path:
         """Export full telemetry history to an audit-ready CSV file."""
         output_path = Path(output_path)

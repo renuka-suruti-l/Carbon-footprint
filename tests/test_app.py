@@ -64,6 +64,12 @@ class TestCarbonAnalyzer(unittest.TestCase):
             )
             self.assertTrue(csv_path.exists() and csv_path.stat().st_size > 20)
             self.assertTrue(pdf_path.exists() and pdf_path.stat().st_size > 500)
+
+            pbi_tel, pbi_apps = db.export_powerbi_bundle(tmp / "powerbi")
+            self.assertTrue(pbi_tel.exists() and pbi_apps.exists())
+            self.assertEqual(len(db.get_recent_samples(10)), 1)
+            db.clear_history()
+            self.assertEqual(len(db.get_recent_samples(10)), 0)
             engine.stop()
 
 

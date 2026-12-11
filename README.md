@@ -82,11 +82,9 @@ The application combines:
 
 ## Screenshots
 
-> Add application screenshots to a `docs/screenshots/` directory and update this section before the public repository release.
+The dashboard below was captured from the running Windows application during development. It shows live hardware telemetry, carbon and cost estimates, the rolling power/anomaly chart, and per-application power attribution.
 
-| Dashboard | Reports |
-|---|---|
-| Add a dashboard screenshot | Add a report/export screenshot |
+![Live dashboard showing telemetry KPIs, power and anomaly charts, and application attribution](docs/screenshots/dashboard.png)
 
 ---
 
